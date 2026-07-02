@@ -61,13 +61,9 @@ jobs:
         run: |
           {
             echo "LAMBDA_HTTP_API=$(aws ssm get-parameter --name "$SSM_PREFIX/lambda/http_api_function_name" --query Parameter.Value --output text)"
-            echo "LAMBDA_WS_CONNECT=$(aws ssm get-parameter --name "$SSM_PREFIX/lambda/ws_connect_function_name" --query Parameter.Value --output text)"
-            echo "LAMBDA_WS_DISCONNECT=$(aws ssm get-parameter --name "$SSM_PREFIX/lambda/ws_disconnect_function_name" --query Parameter.Value --output text)"
-            echo "LAMBDA_BROADCAST=$(aws ssm get-parameter --name "$SSM_PREFIX/lambda/broadcast_function_name" --query Parameter.Value --output text)"
             echo "FRONTEND_BUCKET=$(aws ssm get-parameter --name "$SSM_PREFIX/frontend_bucket_name" --query Parameter.Value --output text)"
             echo "FRONTEND_DISTRIBUTION_ID=$(aws ssm get-parameter --name "$SSM_PREFIX/frontend_distribution_id" --query Parameter.Value --output text)"
             echo "HTTP_API_URL=$(aws ssm get-parameter --name "$SSM_PREFIX/http_api_url" --query Parameter.Value --output text)"
-            echo "WS_API_URL=$(aws ssm get-parameter --name "$SSM_PREFIX/ws_api_url" --query Parameter.Value --output text)"
           } >> "$GITHUB_ENV"
 
       - name: Deploy http_api Lambda
@@ -79,39 +75,11 @@ jobs:
           runtime: python3.13
           publish: false
 
-      - name: Deploy ws_connect Lambda
-        uses: aws-actions/aws-lambda-deploy@d496277188b89f0be02d7a2216fc912c0427702a  # v1.1.2
-        with:
-          function-name: ${{ env.LAMBDA_WS_CONNECT }}
-          code-artifacts-dir: backend/src
-          handler: handlers.ws_connect.handler
-          runtime: python3.13
-          publish: false
-
-      - name: Deploy ws_disconnect Lambda
-        uses: aws-actions/aws-lambda-deploy@d496277188b89f0be02d7a2216fc912c0427702a  # v1.1.2
-        with:
-          function-name: ${{ env.LAMBDA_WS_DISCONNECT }}
-          code-artifacts-dir: backend/src
-          handler: handlers.ws_disconnect.handler
-          runtime: python3.13
-          publish: false
-
-      - name: Deploy broadcast Lambda
-        uses: aws-actions/aws-lambda-deploy@d496277188b89f0be02d7a2216fc912c0427702a  # v1.1.2
-        with:
-          function-name: ${{ env.LAMBDA_BROADCAST }}
-          code-artifacts-dir: backend/src
-          handler: handlers.broadcast.handler
-          runtime: python3.13
-          publish: false
-
       - name: Render frontend config
         run: |
           mkdir -p ../dist/frontend
           cp -r ../frontend/. ../dist/frontend/
           sed -i "s#__HTTP_API_URL__#${HTTP_API_URL}#" ../dist/frontend/config.js
-          sed -i "s#__WS_API_URL__#${WS_API_URL}#" ../dist/frontend/config.js
 
       - name: Sync frontend to S3
         run: aws s3 sync ../dist/frontend "s3://${FRONTEND_BUCKET}" --delete

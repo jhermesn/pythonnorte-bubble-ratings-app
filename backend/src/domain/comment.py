@@ -1,7 +1,7 @@
 """Domain logic for comments: pure validation, no I/O.
 
 Kept free of any AWS/DynamoDB dependency so it can be unit tested in
-isolation and reused by any handler (HTTP or WebSocket).
+isolation.
 """
 
 from __future__ import annotations

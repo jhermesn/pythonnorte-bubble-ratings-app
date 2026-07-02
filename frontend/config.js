@@ -3,5 +3,4 @@
 // repo `pythonnorte-bubble-ratings-infra`) antes do sync para o S3.
 window.APP_CONFIG = {
   HTTP_API_URL: "__HTTP_API_URL__",
-  WS_API_URL: "__WS_API_URL__",
 };
