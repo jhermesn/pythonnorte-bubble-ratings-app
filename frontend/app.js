@@ -2,11 +2,9 @@
   "use strict";
 
   const NAME_STORAGE_KEY = "pythonnorte_commenter_name";
-  const RECONNECT_BASE_DELAY_MS = 1000;
-  const RECONNECT_MAX_DELAY_MS = 15000;
+  const POLL_INTERVAL_MS = 5000;
 
   const httpApiUrl = window.APP_CONFIG.HTTP_API_URL.replace(/\/$/, "");
-  const wsApiUrl = window.APP_CONFIG.WS_API_URL;
 
   const commentsList = document.getElementById("comments-list");
   const emptyState = document.getElementById("comments-empty-state");
@@ -106,37 +104,6 @@
       loadingState.hidden = true;
       updateEmptyState();
     }
-  }
-
-  let reconnectDelayMs = RECONNECT_BASE_DELAY_MS;
-  let socket = null;
-
-  function connectWebSocket() {
-    socket = new WebSocket(wsApiUrl);
-
-    socket.addEventListener("open", () => {
-      reconnectDelayMs = RECONNECT_BASE_DELAY_MS;
-    });
-
-    socket.addEventListener("message", (event) => {
-      try {
-        const message = JSON.parse(event.data);
-        if (message.type === "comment_created" && message.comment) {
-          appendComment(message.comment);
-          updateEmptyState();
-        }
-      } catch {
-        // Ignore malformed messages instead of crashing the whole page.
-      }
-    });
-
-    socket.addEventListener("close", scheduleReconnect);
-    socket.addEventListener("error", () => socket.close());
-  }
-
-  function scheduleReconnect() {
-    setTimeout(connectWebSocket, reconnectDelayMs);
-    reconnectDelayMs = Math.min(reconnectDelayMs * 2, RECONNECT_MAX_DELAY_MS);
   }
 
   function openModal() {
@@ -278,5 +245,5 @@
   });
 
   loadComments();
-  connectWebSocket();
+  setInterval(loadComments, POLL_INTERVAL_MS);
 })();
