@@ -1,5 +1,7 @@
 """Unit tests for domain.comment: pure validation logic, no I/O."""
 
+from datetime import datetime
+
 import pytest
 
 from domain.comment import (
@@ -99,3 +101,8 @@ class TestNewComment:
         second = new_comment("Ana", 5, "Muito bom!")
 
         assert first.comment_id != second.comment_id
+
+    def test_given_valid_input_when_created_then_created_at_is_valid_iso8601(self) -> None:
+        comment = new_comment("Ana", 5, "Muito bom!")
+
+        datetime.fromisoformat(comment.created_at)
