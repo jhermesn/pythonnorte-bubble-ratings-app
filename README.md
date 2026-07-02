@@ -9,8 +9,8 @@ Infra: [pythonnorte-bubble-ratings-infra](https://github.com/jhermesn/pythonnort
 1. Deploy the infra repo first; its `provision` workflow publishes resource identifiers to SSM
    under `/pythonnorte-bubble-ratings/*`.
 2. Add repo secret `AWS_APP_DEPLOY_ROLE_ARN`: an OIDC role scoped to read that SSM path,
-   `lambda:UpdateFunctionCode`/`GetFunction`/`GetFunctionConfiguration` on the 4 Lambdas,
-   `s3:PutObject`/`DeleteObject`/`ListBucket` on the frontend bucket, and
+   `lambda:UpdateFunctionCode`/`UpdateFunctionConfiguration`/`GetFunction`/`GetFunctionConfiguration`
+   on the 4 Lambdas, `s3:PutObject`/`DeleteObject`/`ListBucket` on the frontend bucket, and
    `cloudfront:CreateInvalidation`.
 3. Push to `main`; `cd.yml` deploys the Lambdas and syncs the frontend to S3.
 
