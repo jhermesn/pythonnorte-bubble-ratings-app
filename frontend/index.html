@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deploy na Sexta Sem Medo | Python Norte 2026</title>
+  <meta
+    name="description"
+    content="Deixe seu comentário sobre a palestra 'Deploy na Sexta Sem Medo: Automatizando CI/CD com Pytest, GitHub Actions e Terraform na AWS'"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <span class="brand">🐍 Python Norte</span>
+      <span class="brand-subtitle">2026</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <p class="hero-eyebrow">Palestra</p>
+      <h1 class="hero-title">Deploy na Sexta Sem Medo</h1>
+      <p class="hero-subtitle">
+        Automatizando CI/CD com Pytest, GitHub Actions e Terraform na AWS
+      </p>
+      <p class="hero-description">
+        Curtiu a palestra? Deixe seu comentário e sua avaliação para quem apresentou;
+        aparece aqui embaixo em tempo real para todo mundo.
+      </p>
+      <button id="open-modal-btn" class="btn btn-primary" type="button">
+        ✍️ Deixar comentário
+      </button>
+    </section>
+
+    <section class="comments-section" aria-live="polite">
+      <h2 class="comments-heading">Comentários</h2>
+      <p id="comments-empty-state" class="comments-empty" hidden>
+        Seja a primeira pessoa a comentar! 🎤
+      </p>
+      <p id="comments-loading-state" class="comments-empty">Carregando comentários…</p>
+      <ul id="comments-list" class="comments-list"></ul>
+    </section>
+  </main>
+
+  <div id="modal-overlay" class="modal-overlay" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-header">
+        <h2 id="modal-title">Deixar comentário</h2>
+        <button id="close-modal-btn" class="modal-close" type="button" aria-label="Fechar">
+          ×
+        </button>
+      </div>
+
+      <form id="comment-form" class="comment-form" novalidate>
+        <div class="form-field" id="name-field">
+          <label for="name-input">Seu nome</label>
+          <input
+            id="name-input"
+            name="name"
+            type="text"
+            maxlength="80"
+            placeholder="Como podemos te chamar?"
+            autocomplete="off"
+          />
+          <p class="field-error" id="name-error" hidden></p>
+        </div>
+
+        <div class="form-field">
+          <span class="field-label">Sua avaliação</span>
+          <div id="star-picker" class="star-picker" role="radiogroup" aria-label="Avaliação de 1 a 5 estrelas">
+            <button type="button" class="star" data-value="1" role="radio" aria-checked="false" aria-label="1 estrela">★</button>
+            <button type="button" class="star" data-value="2" role="radio" aria-checked="false" aria-label="2 estrelas">★</button>
+            <button type="button" class="star" data-value="3" role="radio" aria-checked="false" aria-label="3 estrelas">★</button>
+            <button type="button" class="star" data-value="4" role="radio" aria-checked="false" aria-label="4 estrelas">★</button>
+            <button type="button" class="star" data-value="5" role="radio" aria-checked="false" aria-label="5 estrelas">★</button>
+          </div>
+          <p class="field-error" id="stars-error" hidden></p>
+        </div>
+
+        <div class="form-field">
+          <label for="text-input">Comentário</label>
+          <textarea
+            id="text-input"
+            name="text"
+            maxlength="500"
+            rows="4"
+            placeholder="O que achou da palestra?"
+          ></textarea>
+          <p class="field-error" id="text-error" hidden></p>
+        </div>
+
+        <p class="field-error" id="form-error" hidden></p>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="cancel-modal-btn">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="submit-btn">Enviar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <p>Python Norte 2026 | Deploy na Sexta Sem Medo 🚀</p>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

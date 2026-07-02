@@ -1,0 +1,9 @@
+# boto3/botocore aren't bundled in the deploy zip (AWS Lambda's Python 3.13
+# runtime provides them natively); they're pinned here only so pytest+moto
+# have a real SDK to run against locally and in CI.
+boto3==1.43.39
+botocore==1.43.39
+pytest==9.1.1
+pytest-cov==7.1.0
+moto[dynamodb]==5.2.2
+ruff==0.15.20

@@ -1,0 +1,123 @@
+name: CD
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - ".github/workflows/cd.yml"
+  workflow_dispatch: # manual re-deploy, e.g. right after `provision` on the infra repo
+
+concurrency:
+  group: cd-${{ github.workflow }}
+  cancel-in-progress: false # never cancel an in-flight deploy
+
+permissions: {}
+
+env:
+  AWS_REGION: "us-east-1"
+  SSM_PREFIX: "/pythonnorte-bubble-ratings"
+
+jobs:
+  deploy:
+    name: Build & deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # required for OIDC federation to AWS
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0  # v7.0.0
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
+        with:
+          python-version: "3.13"
+          cache: "pip"
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Ruff lint
+        run: ruff check src tests
+
+      - name: Ruff format check
+        run: ruff format --check src tests
+
+      - name: Run tests with coverage
+        run: pytest --cov=src --cov-report=term-missing
+
+      - uses: aws-actions/configure-aws-credentials@254c19bd240aabef8777f48595e9d2d7b972184b  # v6.2.1
+        with:
+          role-to-assume: ${{ secrets.AWS_APP_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Read resource identifiers from SSM
+        run: |
+          {
+            echo "LAMBDA_HTTP_API=$(aws ssm get-parameter --name "$SSM_PREFIX/lambda/http_api_function_name" --query Parameter.Value --output text)"
+            echo "LAMBDA_WS_CONNECT=$(aws ssm get-parameter --name "$SSM_PREFIX/lambda/ws_connect_function_name" --query Parameter.Value --output text)"
+            echo "LAMBDA_WS_DISCONNECT=$(aws ssm get-parameter --name "$SSM_PREFIX/lambda/ws_disconnect_function_name" --query Parameter.Value --output text)"
+            echo "LAMBDA_BROADCAST=$(aws ssm get-parameter --name "$SSM_PREFIX/lambda/broadcast_function_name" --query Parameter.Value --output text)"
+            echo "FRONTEND_BUCKET=$(aws ssm get-parameter --name "$SSM_PREFIX/frontend_bucket_name" --query Parameter.Value --output text)"
+            echo "FRONTEND_DISTRIBUTION_ID=$(aws ssm get-parameter --name "$SSM_PREFIX/frontend_distribution_id" --query Parameter.Value --output text)"
+            echo "HTTP_API_URL=$(aws ssm get-parameter --name "$SSM_PREFIX/http_api_url" --query Parameter.Value --output text)"
+            echo "WS_API_URL=$(aws ssm get-parameter --name "$SSM_PREFIX/ws_api_url" --query Parameter.Value --output text)"
+          } >> "$GITHUB_ENV"
+
+      - name: Deploy http_api Lambda
+        uses: aws-actions/aws-lambda-deploy@d496277188b89f0be02d7a2216fc912c0427702a  # v1.1.2
+        with:
+          function-name: ${{ env.LAMBDA_HTTP_API }}
+          code-artifacts-dir: backend/src
+          handler: handlers.http_api.handler
+          runtime: python3.13
+          publish: false
+
+      - name: Deploy ws_connect Lambda
+        uses: aws-actions/aws-lambda-deploy@d496277188b89f0be02d7a2216fc912c0427702a  # v1.1.2
+        with:
+          function-name: ${{ env.LAMBDA_WS_CONNECT }}
+          code-artifacts-dir: backend/src
+          handler: handlers.ws_connect.handler
+          runtime: python3.13
+          publish: false
+
+      - name: Deploy ws_disconnect Lambda
+        uses: aws-actions/aws-lambda-deploy@d496277188b89f0be02d7a2216fc912c0427702a  # v1.1.2
+        with:
+          function-name: ${{ env.LAMBDA_WS_DISCONNECT }}
+          code-artifacts-dir: backend/src
+          handler: handlers.ws_disconnect.handler
+          runtime: python3.13
+          publish: false
+
+      - name: Deploy broadcast Lambda
+        uses: aws-actions/aws-lambda-deploy@d496277188b89f0be02d7a2216fc912c0427702a  # v1.1.2
+        with:
+          function-name: ${{ env.LAMBDA_BROADCAST }}
+          code-artifacts-dir: backend/src
+          handler: handlers.broadcast.handler
+          runtime: python3.13
+          publish: false
+
+      - name: Render frontend config
+        run: |
+          mkdir -p ../dist/frontend
+          cp -r ../frontend/. ../dist/frontend/
+          sed -i "s#__HTTP_API_URL__#${HTTP_API_URL}#" ../dist/frontend/config.js
+          sed -i "s#__WS_API_URL__#${WS_API_URL}#" ../dist/frontend/config.js
+
+      - name: Sync frontend to S3
+        run: aws s3 sync ../dist/frontend "s3://${FRONTEND_BUCKET}" --delete
+
+      - name: Invalidate CloudFront cache
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id "$FRONTEND_DISTRIBUTION_ID" \
+            --paths "/*"
