@@ -28,6 +28,11 @@ class TestValidateCommentInputValidCases:
 
         assert clean_stars == stars
 
+    def test_given_name_with_internal_whitespace_when_validated_then_preserved(self) -> None:
+        name, _, _ = validate_comment_input("  Ana Maria  ", 5, "texto")
+
+        assert name == "Ana Maria"
+
     def test_given_name_at_max_length_when_validated_then_accepted(self) -> None:
         name = "a" * NAME_MAX_LENGTH
 
